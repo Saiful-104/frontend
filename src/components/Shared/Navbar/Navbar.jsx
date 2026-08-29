@@ -1,9 +1,16 @@
+
 import Container from "../Container";
+
 import { AiOutlineMenu } from "react-icons/ai";
+
 import { useState, useRef, useEffect } from "react";
-import { Link } from "react-router";
+
+import { Link, NavLink } from "react-router";
+
 import useAuth from "../../../hooks/useAuth";
+
 import useTheme from "../../../hooks/useTheme";
+
 import { Moon, Sun } from "lucide-react";
 
 const Navbar = () => {
@@ -14,17 +21,23 @@ const Navbar = () => {
 
   const logoUrl =
     "https://img.freepik.com/premium-vector/educational-app-logo_1057974-5236.jpg";
+
   const placeholderAvatarUrl =
     "https://media.istockphoto.com/id/1288129985/vector/missing-image-of-a-person-placeholder.jpg?s=612x612&w=0&k=20&c=9kE777krx5mrFHsxx02v60ideRWvIgI1RWzR1X4MG2Y=";
 
   // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target)
+      ) {
         setIsOpen(false);
       }
     };
+
     document.addEventListener("mousedown", handleClickOutside);
+
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
@@ -41,6 +54,7 @@ const Navbar = () => {
       >
         Home
       </Link>
+
       <Link
         to="/scholarships"
         className="block px-6 py-4 text-gray-800 dark:text-gray-200 font-medium hover:bg-gray-100 dark:hover:bg-gray-700 transition border-b border-gray-100 dark:border-gray-700"
@@ -67,6 +81,7 @@ const Navbar = () => {
                   alt="ScholarHub Logo"
                   className="h-10 md:h-12 w-auto object-contain"
                 />
+
                 <span
                   className="hidden sm:block text-xl md:text-2xl font-bold"
                   style={{ color: "var(--ink)" }}
@@ -77,24 +92,41 @@ const Navbar = () => {
 
               {/* Desktop Navigation Links */}
               <div className="hidden lg:flex items-center gap-6 md:gap-8">
-                <Link
+                <NavLink
                   to="/"
-                  className="text-gray-700 dark:text-gray-300 font-medium hover:text-blue-600 dark:hover:text-blue-400 transition"
+                  end
+                  className={({ isActive }) =>
+                    `font-medium transition ${
+                      isActive
+                        ? "text-blue-600 dark:text-blue-400"
+                        : "text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400"
+                    }`
+                  }
                 >
                   Home
-                </Link>
-                <Link
+                </NavLink>
+
+                <NavLink
                   to="/scholarships"
-                  className="text-gray-700 dark:text-gray-300 font-medium hover:text-blue-600 dark:hover:text-blue-400 transition"
+                  className={({ isActive }) =>
+                    `font-medium transition ${
+                      isActive
+                        ? "text-blue-600 dark:text-blue-400"
+                        : "text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400"
+                    }`
+                  }
                 >
                   All Scholarships
-                </Link>
+                </NavLink>
               </div>
             </div>
 
             {/* Right: Profile + Dropdown */}
-            <div className="relative flex items-center gap-2" ref={dropdownRef}>
-                 <button
+            <div
+              className="relative flex items-center gap-2"
+              ref={dropdownRef}
+            >
+              <button
                 onClick={toggleTheme}
                 className="inline-flex h-10 w-10 items-center justify-center rounded-full border shadow-sm transition"
                 style={{
@@ -102,8 +134,12 @@ const Navbar = () => {
                   borderColor: "var(--line)",
                   color: "var(--ink-muted)",
                 }}
-                aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-                title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+                aria-label={`Switch to ${
+                  theme === "dark" ? "light" : "dark"
+                } mode`}
+                title={`Switch to ${
+                  theme === "dark" ? "light" : "dark"
+                } mode`}
               >
                 {theme === "dark" ? (
                   <Sun className="h-5 w-5" />
@@ -111,6 +147,7 @@ const Navbar = () => {
                   <Moon className="h-5 w-5" />
                 )}
               </button>
+
               <button
                 onClick={() => setIsOpen(!isOpen)}
                 className="flex items-center gap-2 md:gap-3 p-2 md:p-2.5 border rounded-full hover:shadow-lg transition-all duration-200"
@@ -125,6 +162,7 @@ const Navbar = () => {
                   className="text-lg md:text-xl"
                   style={{ color: "var(--ink-muted)" }}
                 />
+
                 <img
                   className="w-7 h-7 md:w-8 md:h-8 rounded-full object-cover border-2 border-lime-500"
                   src={user?.photoURL || placeholderAvatarUrl}
@@ -132,12 +170,11 @@ const Navbar = () => {
                   referrerPolicy="no-referrer"
                 />
               </button>
-            
 
               {/* Dropdown Menu */}
               {isOpen && (
                 <div
-                  className="absolute right-0 mt-2 md:mt-3 w-72 md:w-64 rounded-xl md:rounded-2xl shadow-2xl border overflow-hidden z-50"
+                  className="absolute right-0 mt-60 md:mt-25 w-72 md:w-64 rounded-xl md:rounded-2xl shadow-2xl border overflow-hidden z-50"
                   style={{
                     backgroundColor: "var(--surface)",
                     borderColor: "var(--line)",
@@ -149,7 +186,7 @@ const Navbar = () => {
 
                     {/* Auth Links */}
                     {!user ? (
-                      <div className="flex flex-col ">
+                      <div className="flex flex-col">
                         <Link
                           to="/login"
                           className="block px-6 py-4 font-medium transition border-t"
@@ -161,6 +198,7 @@ const Navbar = () => {
                         >
                           Login
                         </Link>
+
                         <Link
                           to="/signup"
                           className="block px-6 py-4 font-semibold transition"
@@ -183,6 +221,7 @@ const Navbar = () => {
                           >
                             {user.displayName || "User"}
                           </p>
+
                           <p
                             className="text-xs truncate"
                             style={{ color: "var(--ink-soft)" }}
