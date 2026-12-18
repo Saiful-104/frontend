@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import axios from "axios";
+import useAuth from "../hooks/useAuth";
+import useAxiosSecure from "../hooks/useAxiosSecure";
 import Container from "../components/Shared/Container";
 import Heading from "../components/Shared/Heading";
 import Button from "../components/Shared/Button/Button";
@@ -8,83 +9,92 @@ import Button from "../components/Shared/Button/Button";
 const PaymentSuccess = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const axiosSecure = useAxiosSecure();
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
   const [applicationData, setApplicationData] = useState(null);
   const [scholarshipData, setScholarshipData] = useState(null);
 
   useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    const sessionId = params.get("session_id");
-    const isFree = params.get("free") === "true";
-    const scholarshipId = params.get("scholarshipId");
+    let active = true;
 
-    if (isFree && scholarshipId) {
-      // Handle free scholarship application
-      // First fetch scholarship details
-      axios.get(`${import.meta.env.VITE_API_URL}/scholarships/${scholarshipId}`)
-        .then(res => {
-          setScholarshipData(res.data.data);
-          setMessage("Application submitted successfully! No payment required.");
-          setApplicationData({
-            scholarshipName: res.data.data.scholarshipName,
-            universityName: res.data.data.universityName,
-            amount: 0
-          });
-          setLoading(false);
-        })
-        .catch(err => {
-          console.error("Error fetching scholarship:", err);
-          setMessage("Application submitted successfully!");
-          setLoading(false);
-        });
-      return;
-    }
+    const verifyPayment = async () => {
+      try {
+        const params = new URLSearchParams(location.search);
+        const sessionId = params.get("session_id");
+        const isFree = params.get("free") === "true";
+        const scholarshipId = params.get("scholarshipId");
 
-    if (!sessionId) {
-      setMessage("No payment session found");
-      setLoading(false);
-      return;
-    }
-
-    // Call backend to verify payment and get application data
-    axios.post(`${import.meta.env.VITE_API_URL}/payment-success`, { sessionId })
-      .then(res => {
-        if (res.data.success) {
-          setMessage("Payment successful! Your application has been saved.");
-          
-          // If backend returns scholarshipId, fetch scholarship details
-          if (res.data.scholarshipId) {
-            axios.get(`${import.meta.env.VITE_API_URL}/scholarships/${res.data.scholarshipId}`)
-              .then(scholarshipRes => {
-                setScholarshipData(scholarshipRes.data.data);
-                setApplicationData({
-                  scholarshipName: scholarshipRes.data.data.scholarshipName,
-                  universityName: scholarshipRes.data.data.universityName,
-                  amount: scholarshipRes.data.data.applicationFees || 0
-                });
-              })
-              .catch(err => {
-                console.error("Error fetching scholarship details:", err);
-                setApplicationData({
-                  scholarshipName: "Scholarship",
-                  universityName: "University",
-                  amount: "Unknown"
-                });
-              });
-          }
-        } else {
-          setMessage("Payment not completed.");
+        if (!user?.email) {
+          setMessage("Sign in again to verify this application.");
+          return;
         }
-      })
-      .catch(err => {
+
+        if (isFree && scholarshipId) {
+          const { data } = await axiosSecure.get(
+            `/my-applications/${encodeURIComponent(user.email)}`,
+          );
+          const application = data.data?.find(
+            item =>
+              item.scholarshipId === scholarshipId &&
+              item.paymentStatus === "paid" &&
+              Number(item.applicationFees) === 0,
+          );
+          if (!application) {
+            setMessage("The free application could not be verified.");
+            return;
+          }
+
+          const scholarshipResponse = await axiosSecure.get(
+            `/scholarships/${scholarshipId}`,
+          );
+          const scholarship = scholarshipResponse.data.data;
+          setScholarshipData(scholarship);
+          setApplicationData({
+            scholarshipName: scholarship.scholarshipName,
+            universityName: scholarship.universityName,
+            amount: 0,
+          });
+          setMessage("Application submitted successfully! No payment required.");
+          return;
+        }
+
+        if (!sessionId) {
+          setMessage("No payment session found.");
+          return;
+        }
+
+        const { data } = await axiosSecure.post("/payment-success", { sessionId });
+        if (!data.success || !data.scholarshipId) {
+          setMessage(data.message || "Payment could not be verified.");
+          return;
+        }
+
+        const scholarshipResponse = await axiosSecure.get(
+          `/scholarships/${data.scholarshipId}`,
+        );
+        const scholarship = scholarshipResponse.data.data;
+        setScholarshipData(scholarship);
+        setApplicationData({
+          scholarshipName: scholarship.scholarshipName,
+          universityName: scholarship.universityName,
+          amount: data.paidAmount,
+        });
+        setMessage("Payment successful! Your application has been saved.");
+      } catch (err) {
         console.error("Payment verification error:", err);
-        setMessage("Error verifying payment.");
-      })
-      .finally(() => {
-        setTimeout(() => setLoading(false), 1000); // Give some time for data to load
-      });
-  }, [location]);
+        setMessage(err.response?.data?.message || "Error verifying payment.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    verifyPayment();
+    return () => {
+      active = false;
+    };
+  }, [location.search, axiosSecure, user]);
 
   if (loading) {
     return (

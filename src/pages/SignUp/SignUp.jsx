@@ -4,7 +4,11 @@ import { FcGoogle } from "react-icons/fc";
 import useAuth from "../../hooks/useAuth";
 import { toast } from "react-hot-toast";
 import { TbFidgetSpinner } from "react-icons/tb";
-import { imageUpload, saveOrUpdateUser } from "../../utils";
+import {
+  getAuthErrorMessage,
+  imageUpload,
+  saveOrUpdateUser,
+} from "../../utils";
 
 const SignUp = () => {
   const { createUser, updateUserProfile, signInWithGoogle, loading } =
@@ -17,22 +21,26 @@ const SignUp = () => {
   const {
     register,
     handleSubmit,
-    watch,
     formState: { errors },
   } = useForm();
 
   const onSubmit = async (data) => {
     // console.log(data);
     const { name, email, password, image } = data;
-    const imageFile = image[0];
+    const imageFile = image?.[0];
     //   const formData = new FormData();
     //   formData.append('image', imageFile);
     //     for (let pair of formData.entries()) {
     // console.log(pair[0], pair[1]);}
     try {
       //2. User Registration
-      const imageURL = await imageUpload(imageFile);
-      const result = await createUser(email, password);
+      const imageURL = imageFile
+        ? await imageUpload(imageFile, {
+            maxSizeBytes: 2 * 1024 * 1024,
+            allowedTypes: ["image/png", "image/jpeg"],
+          })
+        : "";
+      await createUser(email, password);
       // console.log(result)
       await saveOrUpdateUser({ name, email, image: imageURL });
       //3. Save username & profile photo
@@ -41,8 +49,7 @@ const SignUp = () => {
       navigate(from, { replace: true });
       toast.success("Signup Successful");
     } catch (err) {
-      console.log(err);
-      toast.error(err?.message);
+      toast.error(getAuthErrorMessage(err, "Signup"));
     }
   };
 
@@ -89,8 +96,7 @@ const SignUp = () => {
       navigate(from, { replace: true });
       toast.success("Signup Successful");
     } catch (err) {
-      console.log(err);
-      toast.error(err?.message);
+      toast.error(getAuthErrorMessage(err, "Google signup"));
     }
   };
   return (
@@ -99,7 +105,7 @@ const SignUp = () => {
         <div className="mb-8 text-center">
           <h1 className="my-3 text-4xl font-bold">Sign Up</h1>
           <p className="text-sm text-gray-500 dark:text-gray-400">
-            Create your ScholarHub account
+            Create your ScholarStream account
           </p>
         </div>
         <form
@@ -154,11 +160,26 @@ const SignUp = () => {
       bg-gray-100 border border-dashed border-lime-300 rounded-md cursor-pointer
       focus:outline-none focus:ring-2 focus:ring-lime-400 focus:border-lime-400
       py-2"
-                {...register("image")}
+                {...register("image", {
+                  validate: files => {
+                    const file = files?.[0];
+                    if (!file) return true;
+                    if (!["image/png", "image/jpeg"].includes(file.type)) {
+                      return "Profile image must be a PNG or JPEG";
+                    }
+                    if (file.size > 2 * 1024 * 1024) {
+                      return "Profile image must be 2MB or smaller";
+                    }
+                    return true;
+                  },
+                })}
               />
               <p className="mt-1 text-xs text-gray-400">
-                PNG, JPG or JPEG (max 2MB)
+                Optional. PNG, JPG or JPEG (max 2MB)
               </p>
+              {errors.image && (
+                <p className="text-red-600">{errors.image.message}</p>
+              )}
             </div>
             <div>
               <label htmlFor="email" className="block mb-2 text-sm">
@@ -198,12 +219,7 @@ const SignUp = () => {
                   required: "Password is required",
                   minLength: {
                     value: 6,
-                    message: " password must be at least 6 characters long",
-                  },
-                  pattern: {
-                    value: /^(?=.*[A-Z])(?=.*[!@#$&*]).{6,}$/,
-                    message:
-                      "Password must have 1 capital letter & 1 special char",
+                    message: "Password must be at least 6 characters",
                   },
                 })}
               />

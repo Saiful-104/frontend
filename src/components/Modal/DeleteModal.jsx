@@ -1,7 +1,23 @@
 import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
 import { AlertTriangle, X, CheckCircle2 } from "lucide-react";
 
-const DeleteModal = ({ closeModal, isOpen, confirmDelete, itemName }) => {
+const DeleteModal = ({
+  closeModal,
+  isOpen,
+  confirmDelete,
+  itemName,
+  itemType = "item",
+  isLoading = false,
+}) => {
+  const itemDescriptions = {
+    application: "This will permanently remove the unpaid application.",
+    review: "This will permanently remove the review.",
+    scholarship:
+      "This will permanently remove the scholarship. Existing applications, reviews, and wishlist entries are preserved, and prevent deletion.",
+    user: "This will permanently remove the user account.",
+  };
+  const itemLabel = itemType.replace(/s$/, "");
+
   return (
     <Dialog
       open={isOpen}
@@ -42,7 +58,7 @@ const DeleteModal = ({ closeModal, isOpen, confirmDelete, itemName }) => {
                 as="h3"
                 className="text-xl font-bold text-gray-900 mb-2"
               >
-                Delete Scholarship
+                Delete {itemLabel}
               </DialogTitle>
 
               <div className="mt-4">
@@ -53,8 +69,8 @@ const DeleteModal = ({ closeModal, isOpen, confirmDelete, itemName }) => {
                   "{itemName}"
                 </p>
                 <p className="text-sm text-gray-500">
-                  This action cannot be undone and will permanently remove the
-                  scholarship and all associated data.
+                  {itemDescriptions[itemType] ||
+                    "This action cannot be undone."}
                 </p>
               </div>
 
@@ -63,6 +79,7 @@ const DeleteModal = ({ closeModal, isOpen, confirmDelete, itemName }) => {
                 <button
                   type="button"
                   onClick={closeModal}
+                  disabled={isLoading}
                   className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2"
                 >
                   Cancel
@@ -70,10 +87,17 @@ const DeleteModal = ({ closeModal, isOpen, confirmDelete, itemName }) => {
                 <button
                   type="button"
                   onClick={confirmDelete}
+                  disabled={isLoading}
                   className="flex-1 px-4 py-3 bg-gradient-to-r from-red-500 to-red-600 text-white font-medium rounded-lg hover:from-red-600 hover:to-red-700 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 shadow-sm flex items-center justify-center space-x-2"
                 >
-                  <CheckCircle2 className="w-5 h-5" />
-                  <span>Yes, Delete</span>
+                  {isLoading ? (
+                    <span>Deleting...</span>
+                  ) : (
+                    <>
+                      <CheckCircle2 className="w-5 h-5" />
+                      <span>Yes, Delete</span>
+                    </>
+                  )}
                 </button>
               </div>
             </div>

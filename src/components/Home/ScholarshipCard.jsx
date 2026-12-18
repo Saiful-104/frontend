@@ -2,11 +2,11 @@ import { motion } from "framer-motion";
 import { Link } from "react-router";
 import { MapPin, ExternalLink, Sparkles, ArrowRight } from "lucide-react";
 
+const Motion = motion;
+
 const ScholarshipCard = ({
   scholarship,
   viewMode = "grid",
-  isTop = false,
-  rank = null,
   index = 0,
 }) => {
   // Database fields exactly as they are
@@ -26,7 +26,7 @@ const ScholarshipCard = ({
   // List View
   if (viewMode === "list") {
     return (
-      <motion.div
+      <Motion.div
         initial={{ opacity: 0, x: -20 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ delay: index * 0.05, type: "spring", stiffness: 100 }}
@@ -92,13 +92,13 @@ const ScholarshipCard = ({
             </Link>
           </div>
         </div>
-      </motion.div>
+      </Motion.div>
     );
   }
 
   // Grid View (Default)
   return (
-    <motion.div
+    <Motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.05, type: "spring", stiffness: 120 }}
@@ -173,7 +173,7 @@ const ScholarshipCard = ({
           </Link>
         </div>
       </div>
-    </motion.div>
+    </Motion.div>
   );
 };
 

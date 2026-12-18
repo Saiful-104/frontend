@@ -1,18 +1,10 @@
 import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
-import { useState, useEffect } from "react";
 
 const UpdateUserRoleModal = ({ isOpen, closeModal, user, updateRole }) => {
-  const [selectedRole, setSelectedRole] = useState("student");
-
-  useEffect(() => {
-    if (user) {
-      setSelectedRole(user.role || "student");
-    }
-  }, [user]);
-
   const handleSubmit = (e) => {
     e.preventDefault();
-    updateRole(selectedRole);
+    const selectedRole = new FormData(e.currentTarget).get("role");
+    if (typeof selectedRole === "string") updateRole(selectedRole);
   };
 
   return (
@@ -42,35 +34,38 @@ const UpdateUserRoleModal = ({ isOpen, closeModal, user, updateRole }) => {
                 {user?.email})
               </p>
             </div>
-            <form onSubmit={handleSubmit}>
-              <div>
-                <select
-                  value={selectedRole}
-                  onChange={(e) => setSelectedRole(e.target.value)}
-                  className="w-full my-3 border border-gray-200 rounded-xl px-2 py-3"
-                  name="role"
-                >
-                  <option value="student">Student</option>
-                  <option value="moderator">Moderator</option>
-                  <option value="admin">Admin</option>
-                </select>
-              </div>
-              <div className="flex mt-2 justify-around">
-                <button
-                  type="submit"
-                  className="cursor-pointer inline-flex justify-center rounded-md border border-transparent bg-green-100 px-4 py-2 text-sm font-medium text-green-900 hover:bg-green-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2"
-                >
-                  Update
-                </button>
-                <button
-                  type="button"
-                  className="cursor-pointer inline-flex justify-center rounded-md border border-transparent bg-red-100 px-4 py-2 text-sm font-medium text-red-900 hover:bg-red-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
-                  onClick={closeModal}
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
+            {isOpen && (
+              <form onSubmit={handleSubmit}>
+                <div>
+                  <select
+                    defaultValue={user?.role || "student"}
+                    className="w-full my-3 border border-gray-200 rounded-xl px-2 py-3"
+                    name="role"
+                    required
+                  >
+                    <option value="student">Student</option>
+                    <option value="provider">Provider</option>
+                    <option value="moderator">Moderator</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                </div>
+                <div className="flex mt-2 justify-around">
+                  <button
+                    type="submit"
+                    className="cursor-pointer inline-flex justify-center rounded-md border border-transparent bg-green-100 px-4 py-2 text-sm font-medium text-green-900 hover:bg-green-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2"
+                  >
+                    Update
+                  </button>
+                  <button
+                    type="button"
+                    className="cursor-pointer inline-flex justify-center rounded-md border border-transparent bg-red-100 px-4 py-2 text-sm font-medium text-red-900 hover:bg-red-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
+                    onClick={closeModal}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            )}
           </DialogPanel>
         </div>
       </div>

@@ -11,16 +11,16 @@ import useAuth from "../../../hooks/useAuth";
 
 import useTheme from "../../../hooks/useTheme";
 
-import { Moon, Sun } from "lucide-react";
+import { GraduationCap, Moon, Sun } from "lucide-react";
+
+import toast from "react-hot-toast";
 
 const Navbar = () => {
   const { user, logOut } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
+  const menuButtonRef = useRef(null);
   const { theme, toggleTheme } = useTheme();
-
-  const logoUrl =
-    "https://img.freepik.com/premium-vector/educational-app-logo_1057974-5236.jpg";
 
   const placeholderAvatarUrl =
     "https://media.istockphoto.com/id/1288129985/vector/missing-image-of-a-person-placeholder.jpg?s=612x612&w=0&k=20&c=9kE777krx5mrFHsxx02v60ideRWvIgI1RWzR1X4MG2Y=";
@@ -36,12 +36,31 @@ const Navbar = () => {
       }
     };
 
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape" && isOpen) {
+        setIsOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    };
+
     document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
 
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
     };
-  }, []);
+  }, [isOpen]);
+
+  const handleLogout = async () => {
+    try {
+      await logOut();
+      setIsOpen(false);
+    } catch (error) {
+      console.error("Unable to log out:", error);
+      toast.error("Unable to log out. Please try again.");
+    }
+  };
 
   // Mobile links inside dropdown
   const mobileLinks = (
@@ -76,17 +95,16 @@ const Navbar = () => {
             {/* Left: Logo + Desktop Links */}
             <div className="flex items-center gap-4 md:gap-8">
               <Link to="/" className="flex items-center gap-2 md:gap-3">
-                <img
-                  src={logoUrl}
-                  alt="ScholarHub Logo"
-                  className="h-10 md:h-12 w-auto object-contain"
+                <GraduationCap
+                  aria-label="ScholarStream"
+                  className="h-10 w-10 text-blue-600 md:h-12 md:w-12"
                 />
 
                 <span
                   className="hidden sm:block text-xl md:text-2xl font-bold"
                   style={{ color: "var(--ink)" }}
                 >
-                  ScholarHub
+                  ScholarStream
                 </span>
               </Link>
 
@@ -127,6 +145,7 @@ const Navbar = () => {
               ref={dropdownRef}
             >
               <button
+                type="button"
                 onClick={toggleTheme}
                 className="inline-flex h-10 w-10 items-center justify-center rounded-full border shadow-sm transition"
                 style={{
@@ -149,14 +168,17 @@ const Navbar = () => {
               </button>
 
               <button
-                onClick={() => setIsOpen(!isOpen)}
+                type="button"
+                onClick={() => setIsOpen((open) => !open)}
+                ref={menuButtonRef}
                 className="flex items-center gap-2 md:gap-3 p-2 md:p-2.5 border rounded-full hover:shadow-lg transition-all duration-200"
                 style={{
                   backgroundColor: "var(--surface)",
                   borderColor: "var(--line)",
                 }}
-                aria-label="Menu"
+                aria-label="Toggle navigation menu"
                 aria-expanded={isOpen}
+                aria-controls="primary-navigation-dropdown"
               >
                 <AiOutlineMenu
                   className="text-lg md:text-xl"
@@ -168,100 +190,102 @@ const Navbar = () => {
                   src={user?.photoURL || placeholderAvatarUrl}
                   alt="Profile"
                   referrerPolicy="no-referrer"
+                  onError={(event) => {
+                    event.currentTarget.onerror = null;
+                    event.currentTarget.src = placeholderAvatarUrl;
+                  }}
                 />
               </button>
 
               {/* Dropdown Menu */}
-              {isOpen && (
-                <div
-                  className="absolute right-0 mt-60 md:mt-25 w-72 md:w-64 rounded-xl md:rounded-2xl shadow-2xl border overflow-hidden z-50"
-                  style={{
-                    backgroundColor: "var(--surface)",
-                    borderColor: "var(--line)",
-                  }}
-                >
-                  <div className="flex flex-col">
-                    {/* Mobile Links */}
-                    {mobileLinks}
+              <div
+                id="primary-navigation-dropdown"
+                hidden={!isOpen}
+                className="absolute right-0 top-full mt-2 w-72 md:w-64 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-xl md:rounded-2xl shadow-2xl border z-50"
+                style={{
+                  backgroundColor: "var(--surface)",
+                  borderColor: "var(--line)",
+                }}
+              >
+                <div className="flex flex-col">
+                  {/* Mobile Links */}
+                  {mobileLinks}
 
-                    {/* Auth Links */}
-                    {!user ? (
-                      <div className="flex flex-col">
-                        <Link
-                          to="/login"
-                          className="block px-6 py-4 font-medium transition border-t"
-                          style={{
-                            color: "var(--ink)",
-                            borderColor: "var(--line-soft)",
-                          }}
-                          onClick={() => setIsOpen(false)}
-                        >
-                          Login
-                        </Link>
+                  {/* Auth Links */}
+                  {!user ? (
+                    <div className="flex flex-col">
+                      <Link
+                        to="/login"
+                        className="block px-6 py-4 font-medium transition border-t"
+                        style={{
+                          color: "var(--ink)",
+                          borderColor: "var(--line-soft)",
+                        }}
+                        onClick={() => setIsOpen(false)}
+                      >
+                        Login
+                      </Link>
 
-                        <Link
-                          to="/signup"
-                          className="block px-6 py-4 font-semibold transition"
-                          style={{ color: "var(--primary)" }}
-                          onClick={() => setIsOpen(false)}
-                        >
-                          Sign Up
-                        </Link>
-                      </div>
-                    ) : (
-                      <>
-                        {/* User Info (desktop only) */}
-                        <div
-                          className="px-6 py-3 border-t"
-                          style={{ borderColor: "var(--line-soft)" }}
-                        >
-                          <p
-                            className="text-sm font-semibold truncate"
-                            style={{ color: "var(--ink)" }}
-                          >
-                            {user.displayName || "User"}
-                          </p>
-
-                          <p
-                            className="text-xs truncate"
-                            style={{ color: "var(--ink-soft)" }}
-                          >
-                            {user.email}
-                          </p>
-                        </div>
-
-                        <div
-                          className="h-px"
-                          style={{ backgroundColor: "var(--line-soft)" }}
-                        />
-
-                        <Link
-                          to="/dashboard/wishlist"
-                          className="block px-6 py-4 font-medium transition"
+                      <Link
+                        to="/signup"
+                        className="block px-6 py-4 font-semibold transition"
+                        style={{ color: "var(--primary)" }}
+                        onClick={() => setIsOpen(false)}
+                      >
+                        Sign Up
+                      </Link>
+                    </div>
+                  ) : (
+                    <>
+                      {/* User Info (desktop only) */}
+                      <div
+                        className="px-6 py-3 border-t"
+                        style={{ borderColor: "var(--line-soft)" }}
+                      >
+                        <p
+                          className="text-sm font-semibold truncate"
                           style={{ color: "var(--ink)" }}
-                          onClick={() => setIsOpen(false)}
                         >
-                          Dashboard
-                        </Link>
+                          {user.displayName || "User"}
+                        </p>
 
-                        <button
-                          onClick={() => {
-                            logOut();
-                            setIsOpen(false);
-                          }}
-                          className="text-left px-6 py-4 font-medium transition border-t"
-                          style={{
-                            color: "var(--danger)",
-                            borderColor: "var(--line-soft)",
-                          }}
+                        <p
+                          className="text-xs truncate"
+                          style={{ color: "var(--ink-soft)" }}
                         >
-                          Logout
-                        </button>
-                      </>
-                    )}
-                  </div>
+                          {user.email}
+                        </p>
+                      </div>
+
+                      <div
+                        className="h-px"
+                        style={{ backgroundColor: "var(--line-soft)" }}
+                      />
+
+                      <Link
+                        to="/dashboard/wishlist"
+                        className="block px-6 py-4 font-medium transition"
+                        style={{ color: "var(--ink)" }}
+                        onClick={() => setIsOpen(false)}
+                      >
+                        Dashboard
+                      </Link>
+
+                      <button
+                        type="button"
+                        onClick={handleLogout}
+                        className="text-left px-6 py-4 font-medium transition border-t"
+                        style={{
+                          color: "var(--danger)",
+                          borderColor: "var(--line-soft)",
+                        }}
+                      >
+                        Logout
+                      </button>
+                    </>
+                  )}
                 </div>
-              )}
+              </div>
             </div>
           </div>
         </Container>

@@ -13,6 +13,7 @@ const ScholarshipRecommendations = ({ currentScholarshipId, scholarshipCategory 
     data: recommendations = [],
     isLoading,
     error,
+    refetch,
   } = useQuery({
     queryKey: ["recommendations", scholarshipCategory, currentScholarshipId],
     queryFn: async () => {
@@ -20,7 +21,10 @@ const ScholarshipRecommendations = ({ currentScholarshipId, scholarshipCategory 
       const { data } = await axiosSecure.get(
         `/recommendations/${scholarshipCategory}?exclude=${currentScholarshipId}`
       );
-      return data.data || [];
+      if (!data?.success || !Array.isArray(data.data)) {
+        throw new Error("The recommendations response was invalid");
+      }
+      return data.data;
     },
     enabled: !!scholarshipCategory && !!currentScholarshipId,
   });
@@ -35,8 +39,15 @@ const ScholarshipRecommendations = ({ currentScholarshipId, scholarshipCategory 
 
   if (error) {
     return (
-      <div className="text-center py-8 text-red-500">
-        Failed to load recommendations
+      <div role="alert" className="py-8 text-center text-red-700">
+        <p className="mb-4">Failed to load recommendations.</p>
+        <button
+          type="button"
+          onClick={() => refetch()}
+          className="rounded-lg bg-red-600 px-5 py-2 font-semibold text-white hover:bg-red-700"
+        >
+          Retry recommendations
+        </button>
       </div>
     );
   }
@@ -47,14 +58,14 @@ const ScholarshipRecommendations = ({ currentScholarshipId, scholarshipCategory 
 
   const formatDate = (dateString) => {
     if (!dateString) return "No deadline";
-    try {
-      return new Date(dateString).toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-      });
-    } catch {
-      return dateString;
+    const date = new Date(dateString);
+    if (Number.isNaN(date.getTime())) {
+      return "Date unavailable";
     }
+    return date.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+    });
   };
 
   return (

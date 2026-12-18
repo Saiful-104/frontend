@@ -1,5 +1,5 @@
 import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import useAxiosSecure from "../../hooks/useAxiosSecure";
@@ -9,16 +9,9 @@ const EditReviewModal = ({ setIsOpen, isOpen, review }) => {
   const axiosSecure = useAxiosSecure();
   const queryClient = useQueryClient();
 
-  const [rating, setRating] = useState(5);
-  const [comment, setComment] = useState("");
+  const [rating, setRating] = useState(() => review?.ratingPoint || 5);
+  const [comment, setComment] = useState(() => review?.reviewComment || "");
   const [hoverRating, setHoverRating] = useState(0);
-
-  useEffect(() => {
-    if (review) {
-      setRating(review.ratingPoint || 5);
-      setComment(review.reviewComment || "");
-    }
-  }, [review]);
 
   const editMutation = useMutation({
     mutationFn: async (data) => {
@@ -27,12 +20,18 @@ const EditReviewModal = ({ setIsOpen, isOpen, review }) => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries(["my-reviews"]);
+      queryClient.invalidateQueries({ queryKey: ["reviews"] });
+      queryClient.invalidateQueries({ queryKey: ["scholarship"] });
+      queryClient.invalidateQueries({ queryKey: ["top-scholarships"] });
+      queryClient.invalidateQueries({ queryKey: ["all-scholarships"] });
       toast.success("🎉 Review updated successfully!");
       setIsOpen(false);
     },
     onError: (error) => {
       console.error("Edit error:", error);
-      toast.error("❌ Failed to update review");
+      toast.error(
+        error.response?.data?.message || "Failed to update review",
+      );
     },
   });
 
@@ -160,13 +159,14 @@ const EditReviewModal = ({ setIsOpen, isOpen, review }) => {
                     <textarea
                       value={comment}
                       onChange={(e) => setComment(e.target.value)}
+                      maxLength={2000}
                       className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200 bg-gray-50/50 hover:bg-white"
                       rows="5"
                       placeholder="Share your experience with this scholarship..."
                       required
                     />
                     <div className="absolute -bottom-6 right-0 text-xs text-gray-500">
-                      {comment.length}/500 characters
+                      {comment.length}/2000 characters
                     </div>
                   </div>
                 </div>

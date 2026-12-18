@@ -8,24 +8,39 @@ import { useWishlist } from "../../hooks/useWishlist";
 import LoadingSpinner from "../../components/Shared/LoadingSpinner";
 
 const WishlistPage = () => {
-  const { wishlist, wishlistLoading, removeFromWishlist } = useWishlist();
+  const {
+    wishlist,
+    wishlistLoading,
+    wishlistError,
+    refetchWishlist,
+    removeFromWishlist,
+  } = useWishlist();
 
   if (wishlistLoading) {
     return <LoadingSpinner />;
   }
 
-  const formatDate = (dateString) => {
-    if (!dateString) return "No deadline";
-    try {
-      return new Date(dateString).toLocaleDateString("en-US", {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-      });
-    } catch {
-      return dateString;
-    }
-  };
+  if (wishlistError) {
+    return (
+      <Container>
+        <div role="alert" className="py-16 text-center">
+          <h3 className="mb-3 text-2xl font-semibold text-red-700">
+            Couldn’t load your wishlist
+          </h3>
+          <p className="mb-6 text-gray-600">
+            Please check your connection and try again.
+          </p>
+          <button
+            type="button"
+            onClick={() => refetchWishlist()}
+            className="rounded-lg bg-blue-600 px-6 py-3 font-medium text-white transition-colors hover:bg-blue-700"
+          >
+            Retry
+          </button>
+        </div>
+      </Container>
+    );
+  }
 
   return (
     <Container>

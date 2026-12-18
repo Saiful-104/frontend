@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion as Motion, AnimatePresence } from "framer-motion";
 import LoadingSpinner from "../Shared/LoadingSpinner";
 import Container from "../Shared/Container";
 import ScholarshipCard from "./ScholarshipCard";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   Search,
   Filter,
@@ -93,110 +93,34 @@ const AllScholarships = () => {
       sortOrder,
     ],
     queryFn: async () => {
-      try {
-        const queryParams = buildQueryParams();
-        console.log("Fetching with params:", queryParams);
-
-        const res = await axios.get(
-          `${import.meta.env.VITE_API_URL}/scholarships?${queryParams}`,
-          { timeout: 10000 },
-        );
-
-        console.log("API Response:", res.data);
-
-        return res.data;
-      } catch (error) {
-        console.error("API Error:", error);
-
-        try {
-          const fallbackRes = await axios.get(
-            `${import.meta.env.VITE_API_URL}/scholarships?page=1&limit=100`,
-          );
-          const allScholarships = fallbackRes.data.data || [];
-
-          let filtered = [...allScholarships];
-
-          if (debouncedSearch.trim()) {
-            const searchLower = debouncedSearch.toLowerCase();
-            filtered = filtered.filter(
-              (scholarship) =>
-                scholarship.scholarshipName
-                  ?.toLowerCase()
-                  .includes(searchLower) ||
-                scholarship.universityName
-                  ?.toLowerCase()
-                  .includes(searchLower) ||
-                scholarship.degree?.toLowerCase().includes(searchLower),
-            );
-          }
-
-          if (filters.category !== "all") {
-            filtered = filtered.filter(
-              (scholarship) =>
-                scholarship.scholarshipCategory === filters.category,
-            );
-          }
-
-          if (filters.subject !== "all") {
-            filtered = filtered.filter(
-              (scholarship) => scholarship.subjectCategory === filters.subject,
-            );
-          }
-
-          if (filters.country !== "all") {
-            filtered = filtered.filter(
-              (scholarship) =>
-                scholarship.universityCountry === filters.country,
-            );
-          }
-
-          if (filters.degree !== "all") {
-            filtered = filtered.filter(
-              (scholarship) => scholarship.degree === filters.degree,
-            );
-          }
-
-          filtered.sort((a, b) => {
-            if (sortBy === "applicationFees") {
-              return sortOrder === "asc"
-                ? (a.applicationFees || 0) - (b.applicationFees || 0)
-                : (b.applicationFees || 0) - (a.applicationFees || 0);
-            } else if (sortBy === "scholarshipPostDate") {
-              const dateA = new Date(a.scholarshipPostDate || 0);
-              const dateB = new Date(b.scholarshipPostDate || 0);
-              return sortOrder === "asc" ? dateA - dateB : dateB - dateA;
-            }
-            return 0;
-          });
-
-          const startIndex = (currentPage - 1) * itemsPerPage;
-          const endIndex = startIndex + itemsPerPage;
-          const paginatedData = filtered.slice(startIndex, endIndex);
-
-          return {
-            success: true,
-            data: paginatedData,
-            pagination: {
-              currentPage,
-              pageSize: itemsPerPage,
-              total: filtered.length,
-              totalPages: Math.ceil(filtered.length / itemsPerPage),
-            },
-          };
-        } catch (fallbackError) {
-          console.error("Fallback also failed:", fallbackError);
-          return {
-            success: false,
-            data: [],
-            pagination: {},
-          };
-        }
+      const queryParams = buildQueryParams();
+      const res = await axios.get(
+        `${import.meta.env.VITE_API_URL}/scholarships?${queryParams}`,
+        { timeout: 10000 },
+      );
+      const pagination = res.data?.pagination;
+      if (
+        !res.data?.success ||
+        !Array.isArray(res.data.data) ||
+        !pagination ||
+        !Number.isInteger(pagination.currentPage) ||
+        !Number.isInteger(pagination.pageSize) ||
+        !Number.isInteger(pagination.total) ||
+        !Number.isInteger(pagination.totalPages) ||
+        pagination.currentPage < 1 ||
+        pagination.pageSize < 1 ||
+        pagination.total < 0 ||
+        pagination.totalPages < 0
+      ) {
+        throw new Error("The scholarship list response was invalid");
       }
+      return res.data;
     },
     keepPreviousData: true,
   });
 
   const scholarships = scholarshipData.data || [];
+  const showEmptyState = !isError && scholarships.length === 0;
   const pagination = scholarshipData.pagination || {};
   const { total = 0, totalPages = 1, pageSize = itemsPerPage } = pagination;
 
@@ -207,27 +131,42 @@ const AllScholarships = () => {
       countries: [],
       degrees: [],
     },
+    isError: isFilterOptionsError,
+    refetch: refetchFilterOptions,
   } = useQuery({
     queryKey: ["filter-options"],
     queryFn: async () => {
-      try {
-        const res = await axios.get(
-          `${import.meta.env.VITE_API_URL}/api/scholarships/filters`,
-        );
-        return res.data.data;
-      } catch (error) {
-        console.log("Filter API not available");
-        return { categories: [], subjects: [], countries: [], degrees: [] };
+      const res = await axios.get(
+        `${import.meta.env.VITE_API_URL}/api/scholarships/filters`,
+      );
+      const data = res.data?.data;
+      if (
+        !res.data?.success ||
+        !["categories", "subjects", "countries", "degrees"].every(key =>
+          Array.isArray(data?.[key]),
+        )
+      ) {
+        throw new Error("The filter options response was invalid");
       }
+      return data;
     },
   });
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [debouncedSearch, filters, sortBy, sortOrder]);
-
   const handleFilterChange = (filterType, value) => {
+    setCurrentPage(1);
     setFilters((prev) => ({ ...prev, [filterType]: value }));
+  };
+
+  const handleSearchChange = (value) => {
+    setCurrentPage(1);
+    setSearchTerm(value);
+  };
+
+  const handleSortChange = (value) => {
+    const [sort, order] = value.split(":");
+    setCurrentPage(1);
+    setSortBy(sort);
+    setSortOrder(order);
   };
 
   const clearFilters = () => {
@@ -296,7 +235,7 @@ const AllScholarships = () => {
       <Container>
         {/* Modern Header Section */}
         <div className="text-center mb-16 relative">
-          <motion.div
+          <Motion.div
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             transition={{ type: "spring", stiffness: 200, damping: 15 }}
@@ -304,9 +243,8 @@ const AllScholarships = () => {
           >
             <Award className="w-10 h-10 text-white" />
             <Sparkles className="w-5 h-5 text-white/80 absolute -top-1 -right-1 animate-pulse" />
-          </motion.div>
-
-          <motion.h1
+          </Motion.div>
+          <Motion.h1
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
@@ -316,9 +254,8 @@ const AllScholarships = () => {
             <span className="text-emerald-700 dark:text-emerald-300">
               Dream Scholarship
             </span>
-          </motion.h1>
-
-          <motion.p
+          </Motion.h1>
+          <Motion.p
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
@@ -326,13 +263,13 @@ const AllScholarships = () => {
           >
             Explore thousands of opportunities worldwide — fully funded, partial
             scholarships, and more
-          </motion.p>
+          </Motion.p>
         </div>
 
         {/* Modern Search & Controls */}
         <div className="mb-12 space-y-6">
           {/* Glassmorphic Search Bar */}
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3 }}
@@ -346,10 +283,10 @@ const AllScholarships = () => {
                 placeholder="Search scholarships, universities, degrees..."
                 className="w-full pl-16 pr-8 py-6 text-lg bg-transparent text-gray-900 placeholder:text-gray-500 focus:outline-none"
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => handleSearchChange(e.target.value)}
               />
             </div>
-          </motion.div>
+          </Motion.div>
 
           {/* Modern Controls Row */}
           <div className="flex flex-wrap items-center justify-between gap-4">
@@ -372,14 +309,14 @@ const AllScholarships = () => {
               {/* Modern Sort Dropdown */}
               <div className="relative group">
                 <select
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
+                  value={`${sortBy}:${sortOrder}`}
+                  onChange={(e) => handleSortChange(e.target.value)}
                   className="appearance-none px-6 py-3.5 rounded-2xl bg-white/80 backdrop-blur-sm border border-gray-200/50 hover:border-emerald-300 transition-all shadow-lg hover:shadow-xl cursor-pointer pr-12 text-gray-800 font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-400/50"
                 >
-                  <option value="applicationFees">💰 Fee: Low to High</option>
-                  <option value="-applicationFees">💎 Fee: High to Low</option>
-                  <option value="-scholarshipPostDate">✨ Newest First</option>
-                  <option value="scholarshipPostDate">📅 Oldest First</option>
+                  <option value="applicationFees:asc">💰 Fee: Low to High</option>
+                  <option value="applicationFees:desc">💎 Fee: High to Low</option>
+                  <option value="scholarshipPostDate:desc">✨ Newest First</option>
+                  <option value="scholarshipPostDate:asc">📅 Oldest First</option>
                 </select>
                 <ArrowUpDown className="absolute right-4 top-1/2 transform -translate-y-1/2 w-5 h-5 pointer-events-none text-emerald-600" />
               </div>
@@ -445,7 +382,7 @@ const AllScholarships = () => {
           <AnimatePresence>
             {(searchTerm ||
               Object.values(filters).some((f) => f !== "all")) && (
-              <motion.div
+              <Motion.div
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: "auto" }}
                 exit={{ opacity: 0, height: 0 }}
@@ -460,7 +397,7 @@ const AllScholarships = () => {
                   <span className="inline-flex items-center gap-2 px-4 py-2 bg-white text-emerald-700 rounded-xl text-sm font-semibold border border-emerald-300 shadow-sm hover:shadow-md transition-shadow">
                     🔍 "{searchTerm}"
                     <button
-                      onClick={() => setSearchTerm("")}
+                      onClick={() => handleSearchChange("")}
                       className="hover:text-emerald-900 hover:scale-110 transition-transform"
                     >
                       <X className="w-4 h-4" />
@@ -487,20 +424,35 @@ const AllScholarships = () => {
                   Clear All
                   <X className="w-4 h-4" />
                 </button>
-              </motion.div>
+              </Motion.div>
             )}
           </AnimatePresence>
 
           {/* Modern Filter Panel */}
           <AnimatePresence>
             {showFilters && (
-              <motion.div
+              <Motion.div
                 initial={{ height: 0, opacity: 0 }}
                 animate={{ height: "auto", opacity: 1 }}
                 exit={{ height: 0, opacity: 0 }}
                 className="overflow-hidden"
               >
                 <div className="bg-white/80 backdrop-blur-xl rounded-3xl border border-gray-200/50 p-8 shadow-2xl">
+                  {isFilterOptionsError && (
+                    <div
+                      role="alert"
+                      className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-red-700"
+                    >
+                      <p>Filter options couldn’t be loaded. Try again.</p>
+                      <button
+                        type="button"
+                        onClick={() => refetchFilterOptions()}
+                        className="rounded-lg bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700"
+                      >
+                        Retry filters
+                      </button>
+                    </div>
+                  )}
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
                     {/* Scholarship Category */}
                     <div>
@@ -641,7 +593,7 @@ const AllScholarships = () => {
                     </div>
                   </div>
                 </div>
-              </motion.div>
+              </Motion.div>
             )}
           </AnimatePresence>
         </div>
@@ -653,7 +605,8 @@ const AllScholarships = () => {
               ⚠️ Connection Issue
             </h3>
             <p className="text-red-600 mb-5 font-medium">
-              We're having trouble loading scholarships. Using backup data.
+              We couldn't load scholarships. Check your connection and try
+              again.
             </p>
             <button
               onClick={() => refetch()}
@@ -666,8 +619,8 @@ const AllScholarships = () => {
 
         {/* Scholarships Display */}
         <div>
-          {scholarships.length === 0 ? (
-            <motion.div
+          {isError && scholarships.length === 0 ? null : showEmptyState ? (
+            <Motion.div
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               className="text-center py-24"
@@ -689,7 +642,7 @@ const AllScholarships = () => {
                 Clear All Filters
                 <X className="w-5 h-5" />
               </button>
-            </motion.div>
+            </Motion.div>
           ) : (
             <>
               <div
@@ -704,7 +657,6 @@ const AllScholarships = () => {
                     key={scholarship._id}
                     scholarship={scholarship}
                     viewMode={viewMode}
-                    isTop={false}
                     index={index}
                   />
                 ))}

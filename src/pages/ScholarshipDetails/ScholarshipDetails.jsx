@@ -16,23 +16,37 @@ const ScholarshipDetails = () => {
   const axiosSecure = useAxiosSecure();
 
   // Fetch scholarship details
-  const { data: scholarship = {}, isLoading: scholarshipLoading } = useQuery({
+  const {
+    data: scholarship,
+    isLoading: scholarshipLoading,
+    isError: scholarshipError,
+    refetch: refetchScholarship,
+  } = useQuery({
     queryKey: ["scholarship", id],
     queryFn: async () => {
       const { data } = await axiosSecure.get(`/scholarships/${id}`);
-      console.log("Scholarship data:", data.data);
+      if (!data?.success || !data.data) {
+        throw new Error("The scholarship response was invalid");
+      }
       return data.data;
     },
+    enabled: !!id,
   });
 
   // Fetch reviews for this scholarship
-  const { data: reviewsData = {}, isLoading: reviewsLoading } = useQuery({
+  const {
+    data: reviewsData = [],
+    isLoading: reviewsLoading,
+    isError: reviewsError,
+    refetch: refetchReviews,
+  } = useQuery({
     queryKey: ["reviews", id],
     queryFn: async () => {
-      console.log("Fetching reviews for scholarship ID:", id);
       const { data } = await axiosSecure.get(`/reviews/${id}`);
-      console.log("Reviews data:", data.data);
-      return data;
+      if (!data?.success || !Array.isArray(data.data)) {
+        throw new Error("The reviews response was invalid");
+      }
+      return data.data;
     },
     enabled: !!id,
   });
@@ -47,6 +61,43 @@ const ScholarshipDetails = () => {
 
   if (scholarshipLoading) {
     return <LoadingSpinner />;
+  }
+
+  if (scholarshipError) {
+    return (
+      <Container>
+        <div role="alert" className="py-16 text-center">
+          <h2 className="mb-3 text-2xl font-semibold text-red-700">
+            Couldn’t load this scholarship
+          </h2>
+          <p className="mb-6 text-gray-600">
+            Check your connection and try loading the scholarship again.
+          </p>
+          <Button
+            label="Retry"
+            onClick={() => refetchScholarship()}
+            className="mx-auto max-w-xs"
+          />
+        </div>
+      </Container>
+    );
+  }
+
+  if (!scholarship) {
+    return (
+      <Container>
+        <div className="py-16 text-center">
+          <h2 className="mb-3 text-2xl font-semibold text-gray-800">
+            Scholarship not found
+          </h2>
+          <Button
+            label="Browse Scholarships"
+            onClick={() => navigate("/scholarships")}
+            className="mx-auto max-w-xs"
+          />
+        </div>
+      </Container>
+    );
   }
 
   const {
@@ -66,19 +117,19 @@ const ScholarshipDetails = () => {
 
   const formatDate = (dateString) => {
     if (!dateString) return "No deadline";
-    try {
-      return new Date(dateString).toLocaleDateString("en-US", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      });
-    } catch {
-      return dateString;
+    const date = new Date(dateString);
+    if (Number.isNaN(date.getTime())) {
+      return "Date unavailable";
     }
+    return date.toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
   };
 
   // Extract reviews from response
-  const reviews = reviewsData?.data || [];
+  const reviews = reviewsData;
 
   return (
     <Container>
@@ -207,6 +258,20 @@ const ScholarshipDetails = () => {
 
             {reviewsLoading ? (
               <LoadingSpinner />
+            ) : reviewsError ? (
+              <div
+                role="alert"
+                className="rounded-lg border border-red-200 bg-red-50 py-8 text-center"
+              >
+                <p className="mb-4 text-red-700">Couldn’t load reviews.</p>
+                <button
+                  type="button"
+                  onClick={() => refetchReviews()}
+                  className="rounded-lg bg-red-600 px-5 py-2 font-semibold text-white hover:bg-red-700"
+                >
+                  Retry reviews
+                </button>
+              </div>
             ) : reviews.length === 0 ? (
               <div className="text-center py-8 bg-gray-50 rounded-lg">
                 <p className="text-gray-500">

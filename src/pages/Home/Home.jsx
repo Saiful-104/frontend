@@ -4,8 +4,10 @@ import TopScholarships from '../../components/Home/TopScholarships';
 import Testimonials from '../../components/Home/Testimonials';
 import FAQSection from '../../components/Home/FAQSection';
 
+const Motion = motion;
+
 const Home = () => (
-  <motion.div
+  <Motion.div
     initial={{ opacity: 0 }}
     animate={{ opacity: 1 }}
     transition={{ duration: 0.8 }}
@@ -15,7 +17,7 @@ const Home = () => (
     <TopScholarships />
     <Testimonials />
     <FAQSection />
-  </motion.div>
+  </Motion.div>
 );
 
 export default Home;

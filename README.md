@@ -1,14 +1,15 @@
 # Frontend - Scholarship Management System
 
-live demo:https://scholarships-store.netlify.app/
+Legacy demo URL: https://scholarships-store.netlify.app/ (current deployment status was not re-verified)
 
-A modern React-based web application for managing scholarships with role-based access control (Student, Moderator, Admin).
+A modern React-based web application for scholarship discovery and management with role-based access control (Student, Provider, Moderator, Admin).
 
 ## 🚀 Features
 
 - **User Authentication**: Secure login and registration with Firebase
-- **Role-Based Dashboard**: Different interfaces for Students, Moderators, and Admins
+- **Role-Based Dashboard**: Different interfaces for Students, Providers, Moderators, and Admins
 - **Scholarship Management**: Browse, search, and apply for scholarships
+- **Provider Workspace**: Create and manage owned scholarship listings
 - **Review System**: Submit and manage scholarship reviews
 - **Wishlist**: Save scholarships for later
 - **Application Tracking**: Monitor scholarship application status
@@ -68,7 +69,7 @@ src/
 
 ### Prerequisites
 
-- Node.js (v16 or higher)
+- Node.js (v22 or higher)
 - npm or yarn package manager
 
 ### Installation
@@ -112,7 +113,7 @@ src/
 - Review scholarship applications
 - Approve/reject applications
 - Manage feedback
-- Generate reports
+- Review and remove scholarship reviews
 
 ### Admin
 

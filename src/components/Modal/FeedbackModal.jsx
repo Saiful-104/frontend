@@ -2,6 +2,7 @@ import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import useAxiosSecure from "../../hooks/useAxiosSecure";
+import toast from "react-hot-toast";
 
 const FeedbackModal = ({ isOpen, setIsOpen, application }) => {
   const axiosSecure = useAxiosSecure();
@@ -21,6 +22,11 @@ const FeedbackModal = ({ isOpen, setIsOpen, application }) => {
     onSuccess: () => {
       queryClient.invalidateQueries(["moderator-applications"]);
       setIsOpen(false);
+    },
+    onError: (error) => {
+      toast.error(
+        error.response?.data?.message || "Unable to save application feedback",
+      );
     },
   });
 
@@ -64,17 +70,24 @@ const FeedbackModal = ({ isOpen, setIsOpen, application }) => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label
+                  htmlFor="application-feedback"
+                  className="block text-sm font-medium text-gray-700 mb-2"
+                >
                   Your Feedback
                 </label>
                 <textarea
+                  id="application-feedback"
                   value={feedback}
                   onChange={(e) => setFeedback(e.target.value)}
                   rows={5}
+                  maxLength={2000}
                   className="w-full rounded-xl border border-gray-300 px-4 py-3 text-gray-800 placeholder-gray-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all resize-none"
                   placeholder="Write your comments, suggestions, or decision rationale here..."
-                  required
                 />
+                <p className="mt-1 text-right text-sm text-gray-500">
+                  {feedback.length}/2000
+                </p>
               </div>
 
               <div className="flex justify-end gap-4 pt-4">

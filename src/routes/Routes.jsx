@@ -28,6 +28,8 @@ import AllReviews from '../pages/Dashboard/Moderator/AllReviews'
 import AdminRoute from './AdminRoute'
 import ModeratorRout from './ModeratorRout'
 import WishlistPage from '../pages/ScholarshipDetails/WishlistPage'
+import ProviderRoute from './ProviderRoute'
+import ProviderScholarships from '../pages/Dashboard/Provider/ProviderScholarships'
 
 export const router = createBrowserRouter([
   {
@@ -53,7 +55,11 @@ export const router = createBrowserRouter([
       },
       {
        path: '/payment-success',
-       element: <PaymentSuccess/>,
+       element: (
+         <PrivateRoute>
+           <PaymentSuccess />
+         </PrivateRoute>
+       ),
       },
       {
           path: '/payment-cancel',
@@ -78,6 +84,16 @@ export const router = createBrowserRouter([
     ),
     children: [
      
+      {
+        path: 'provider-scholarships',
+        element: (
+          <PrivateRoute>
+            <ProviderRoute>
+              <ProviderScholarships />
+            </ProviderRoute>
+          </PrivateRoute>
+        ),
+      },
       {
         path: 'add-scholarship',
         element: (

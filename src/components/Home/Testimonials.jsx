@@ -1,5 +1,7 @@
 import { motion } from "framer-motion";
 
+const Motion = motion;
+
 const testimonials = [
   {
     name: "Aisha Rahman",
@@ -8,7 +10,7 @@ const testimonials = [
   },
   {
     name: "Carlos Mendoza",
-    text: "ScholarHub made my dream of studying abroad possible.",
+    text: "ScholarStream made my dream of studying abroad possible.",
 img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRl-gdjpjI2S1FLh6nMz-8tUi5XZWIP4VS83wAtFvjGqpzLmQDX0PHuYpU&s",
   },
   {
@@ -24,7 +26,7 @@ const Testimonials = () => (
       <h2 className="text-4xl md:text-5xl font-bold mb-12">Success Stories</h2>
       <div className="grid md:grid-cols-3 gap-12">
         {testimonials.map((t, i) => (
-          <motion.div
+          <Motion.div
             key={i}
             initial={{ opacity: 0, y: 30 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -42,7 +44,7 @@ const Testimonials = () => (
             <p className="font-bold text-emerald-600 dark:text-emerald-400">
               {t.name}
             </p>
-          </motion.div>
+          </Motion.div>
         ))}
       </div>
     </div>

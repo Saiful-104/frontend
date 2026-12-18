@@ -1,9 +1,8 @@
-import { useForm } from "react-hook-form";
-import { imageUpload } from "../../utils";
+import { useForm, useWatch } from "react-hook-form";
+import { getImageValidationError, imageUpload } from "../../utils";
 import useAuth from "../../hooks/useAuth";
 import { useMutation } from "@tanstack/react-query";
 import LoadingSpinner from "../Shared/LoadingSpinner";
-import ErrorPage from "../../pages/ErrorPage";
 import toast from "react-hot-toast";
 import { TbFidgetSpinner } from "react-icons/tb";
 import { HiOutlineCloudUpload, HiOutlinePlus } from "react-icons/hi";
@@ -11,25 +10,25 @@ import useAxiosSecure from "../../hooks/useAxiosSecure";
 import Container from "../Shared/Container";
 import Heading from "../Shared/Heading";
 
-const AddScholarship = () => {
+const AddScholarship = ({
+  endpoint = "/scholarships",
+  workspaceLabel = "ADMIN WORKSPACE",
+  onCreated,
+}) => {
   const { user } = useAuth();
   const axiosSecure = useAxiosSecure();
 
   const {
     isPending,
-    isError,
     mutateAsync,
     reset: mutationReset,
   } = useMutation({
     mutationFn: async (payload) =>
-      await axiosSecure.post("/scholarships", payload),
+      await axiosSecure.post(endpoint, payload),
     onSuccess: () => {
       toast.success("Scholarship added successfully");
       mutationReset();
-    },
-    onError: (error) => {
-      console.log(error);
-      toast.error("Failed to add scholarship");
+      onCreated?.();
     },
   });
 
@@ -37,11 +36,13 @@ const AddScholarship = () => {
     register,
     handleSubmit,
     formState: { errors },
-    watch,
+    control,
+    setValue,
     reset,
   } = useForm();
+  const imageField = register("image");
 
-  const image = watch("image");
+  const image = useWatch({ control, name: "image" });
 
   const onSubmit = async (data) => {
     const {
@@ -89,13 +90,13 @@ const AddScholarship = () => {
       await mutateAsync(scholarshipData);
       reset();
     } catch (err) {
-      console.log(err);
-      toast.error("Error adding scholarship");
+      toast.error(
+        err.response?.data?.message || err.message || "Failed to add scholarship",
+      );
     }
   };
 
   if (isPending) return <LoadingSpinner />;
-  if (isError) return <ErrorPage />;
 
   const scholarshipCategories = ["Full fund", "Partial", "Self-fund"];
   const degreeOptions = ["Diploma", "Bachelor", "Masters", "PhD"];
@@ -135,7 +136,7 @@ const AddScholarship = () => {
                   color: "var(--ink)",
                 }}
               >
-                ADMIN WORKSPACE
+                {workspaceLabel}
               </div>
 
               <h2
@@ -368,6 +369,8 @@ const AddScholarship = () => {
                     <input
                       id="tuitionFees"
                       type="number"
+                      min="0"
+                      step="0.01"
                       placeholder="Enter tuition fees"
                       className={inputClass}
                       {...register("tuitionFees")}
@@ -382,6 +385,8 @@ const AddScholarship = () => {
                     <input
                       id="applicationFees"
                       type="number"
+                      min="0"
+                      step="0.01"
                       placeholder="Enter application fees"
                       className={inputClass}
                       {...register("applicationFees", {
@@ -408,6 +413,8 @@ const AddScholarship = () => {
                     <input
                       id="serviceCharge"
                       type="number"
+                      min="0"
+                      step="0.01"
                       placeholder="Enter service charge"
                       className={inputClass}
                       {...register("serviceCharge")}
@@ -492,8 +499,20 @@ const AddScholarship = () => {
                         className="hidden"
                         type="file"
                         id="image"
-                        accept="image/*"
-                        {...register("image")}
+                        accept="image/png,image/jpeg,image/webp"
+                        {...imageField}
+                        onChange={(event) => {
+                          imageField.onChange(event);
+                          const file = event.target.files?.[0];
+                          const validationError = file
+                            ? getImageValidationError(file)
+                            : null;
+                          if (validationError) {
+                            setValue("image", null);
+                            event.target.value = "";
+                            toast.error(validationError);
+                          }
+                        }}
                       />
                     </label>
 
@@ -502,6 +521,9 @@ const AddScholarship = () => {
                         ✓ Image selected successfully
                       </div>
                     )}
+                    <p className="mt-2 text-xs text-gray-500">
+                      PNG, JPG, or WEBP up to 5MB
+                    </p>
                   </div>
                 </div>
               </div>

@@ -12,6 +12,9 @@ const ApplicationDetailsModal = ({ setIsOpen, isOpen, application }) => {
       const { data } = await axiosSecure.get(
         `/application-details/${application._id}`,
       );
+      if (!data?.success || !data.data || typeof data.data !== "object") {
+        throw new Error("The application details response was invalid");
+      }
       return data.data;
     },
     enabled: !!application?._id && isOpen,
@@ -142,7 +145,9 @@ const ApplicationDetailsModal = ({ setIsOpen, isOpen, application }) => {
                             ? "bg-red-100 text-red-800"
                             : appData?.applicationStatus === "completed"
                               ? "bg-blue-100 text-blue-800"
-                              : "bg-yellow-100 text-yellow-800"
+                                : appData?.applicationStatus === "processing"
+                                  ? "bg-violet-100 text-violet-800"
+                                : "bg-yellow-100 text-yellow-800"
                       }`}
                     >
                       {appData?.applicationStatus?.charAt(0).toUpperCase() +

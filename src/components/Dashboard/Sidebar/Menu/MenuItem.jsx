@@ -1,6 +1,7 @@
+import { createElement } from "react";
 import { NavLink } from "react-router";
 
-const MenuItem = ({ label, address, icon: Icon }) => {
+const MenuItem = ({ label, address, icon }) => {
   return (
     <NavLink
       to={address}
@@ -15,10 +16,13 @@ const MenuItem = ({ label, address, icon: Icon }) => {
         }`
       }
     >
-      <Icon
-        className={`w-5 h-5 shrink-0 transition-transform duration-200
-        group-hover:scale-110`}
-      />
+      {createElement(
+        icon,
+        {
+          className: `w-5 h-5 shrink-0 transition-transform duration-200
+        group-hover:scale-110`,
+        },
+      )}
 
       <span className="font-medium text-sm truncate">{label}</span>
     </NavLink>

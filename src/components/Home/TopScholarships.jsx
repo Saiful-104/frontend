@@ -14,50 +14,52 @@ import {
   Zap,
   Crown,
 } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Link } from "react-router";
+
+const MotionDiv = motion.div;
 
 const TopScholarships = () => {
   const {
     data: topScholarships = [],
     isLoading,
     error,
+    refetch,
   } = useQuery({
     queryKey: ["top-scholarships"],
     queryFn: async () => {
       const res = await axios(
         `${import.meta.env.VITE_API_URL}/top/scholarships`,
       );
-      return res.data?.data || [];
+      if (!res.data?.success || !Array.isArray(res.data.data)) {
+        throw new Error("The top scholarships response was invalid");
+      }
+      return res.data.data;
     },
   });
 
   const [activeFilter, setActiveFilter] = useState("all");
-  const [filteredScholarships, setFilteredScholarships] = useState([]);
-
-  useEffect(() => {
-    if (!topScholarships.length) {
-      setFilteredScholarships([]);
-      return;
-    }
-
-    const filtered = topScholarships.filter((scholarship) => {
-      if (activeFilter === "all") return true;
-      if (activeFilter === "no-fee") return scholarship.applicationFees === 0;
-      return true;
-    });
-
-    setFilteredScholarships(filtered);
-  }, [activeFilter, topScholarships]);
+  const filteredScholarships = topScholarships.filter((scholarship) => {
+    if (activeFilter === "all") return true;
+    if (activeFilter === "no-fee") return scholarship.applicationFees === 0;
+    return true;
+  });
 
   if (isLoading) return <LoadingSpinner />;
 
   if (error) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <h2 className="text-2xl font-bold text-red-600">
-          Error Loading Scholarships
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4">
+        <h2 className="text-2xl font-bold text-red-600" role="alert">
+          Top scholarships could not be loaded.
         </h2>
+        <button
+          type="button"
+          onClick={() => refetch()}
+          className="rounded-lg bg-blue-600 px-5 py-2 font-semibold text-white hover:bg-blue-700"
+        >
+          Try Again
+        </button>
       </div>
     );
   }
@@ -70,7 +72,7 @@ const TopScholarships = () => {
 
       <Container>
         {/* Header */}
-        <motion.div
+        <MotionDiv
           initial={{ opacity: 0, y: -30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
@@ -117,12 +119,12 @@ const TopScholarships = () => {
               </button>
             ))}
           </div>
-        </motion.div>
+        </MotionDiv>
 
         {/* Grid */}
         <AnimatePresence mode="wait">
           {filteredScholarships.length === 0 ? (
-            <motion.div
+            <MotionDiv
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               className="text-center py-20"
@@ -135,9 +137,9 @@ const TopScholarships = () => {
                 Show All
                 <ChevronRight />
               </button>
-            </motion.div>
+            </MotionDiv>
           ) : (
-            <motion.div
+            <MotionDiv
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8"
@@ -146,12 +148,10 @@ const TopScholarships = () => {
                 <ScholarshipCard
                   key={scholarship._id || index}
                   scholarship={scholarship}
-                  isTop
-                  rank={index + 1}
                   index={index}
                 />
               ))}
-            </motion.div>
+            </MotionDiv>
           )}
         </AnimatePresence>
 

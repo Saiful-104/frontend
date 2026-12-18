@@ -1,5 +1,5 @@
 import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 //import useAxiosSecure from '../../../hooks/useAxiosSecure'
 import toast from "react-hot-toast";
@@ -8,22 +8,11 @@ import useAxiosSecure from "../../hooks/useAxiosSecure";
 const EditApplicationModal = ({ setIsOpen, isOpen, application }) => {
   const axiosSecure = useAxiosSecure();
   const queryClient = useQueryClient();
-  const [loading, setLoading] = useState(false);
-  const [formData, setFormData] = useState({
-    additionalInfo: "",
-    contactNumber: "",
-    address: "",
-  });
-
-  useEffect(() => {
-    if (application) {
-      setFormData({
-        additionalInfo: application.additionalInfo || "",
-        contactNumber: application.contactNumber || "",
-        address: application.address || "",
-      });
-    }
-  }, [application]);
+  const [formData, setFormData] = useState(() => ({
+    additionalInfo: application?.additionalInfo || "",
+    contactNumber: application?.contactNumber || "",
+    address: application?.address || "",
+  }));
 
   const editMutation = useMutation({
     mutationFn: async (data) => {
@@ -40,19 +29,19 @@ const EditApplicationModal = ({ setIsOpen, isOpen, application }) => {
     },
     onError: (error) => {
       console.error("Edit error:", error);
-      toast.error("Failed to update application");
+      toast.error(
+        error.response?.data?.message || "Failed to update application",
+      );
     },
   });
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    setLoading(true);
 
     const updateData = {
       additionalInfo: formData.additionalInfo,
       contactNumber: formData.contactNumber,
       address: formData.address,
-      updatedAt: new Date().toISOString(),
     };
 
     editMutation.mutate(updateData);
@@ -115,6 +104,7 @@ const EditApplicationModal = ({ setIsOpen, isOpen, application }) => {
                     type="tel"
                     name="contactNumber"
                     value={formData.contactNumber}
+                    maxLength={50}
                     onChange={handleInputChange}
                     className="w-full px-3 py-2 border border-gray-300 rounded"
                     placeholder="Your phone number"
@@ -129,6 +119,7 @@ const EditApplicationModal = ({ setIsOpen, isOpen, application }) => {
                     type="text"
                     name="address"
                     value={formData.address}
+                    maxLength={500}
                     onChange={handleInputChange}
                     className="w-full px-3 py-2 border border-gray-300 rounded"
                     placeholder="Your current address"
@@ -142,6 +133,7 @@ const EditApplicationModal = ({ setIsOpen, isOpen, application }) => {
                   <textarea
                     name="additionalInfo"
                     value={formData.additionalInfo}
+                    maxLength={2000}
                     onChange={handleInputChange}
                     className="w-full px-3 py-2 border border-gray-300 rounded"
                     rows="3"
@@ -152,7 +144,7 @@ const EditApplicationModal = ({ setIsOpen, isOpen, application }) => {
                 <div className="flex justify-around pt-4">
                   <button
                     type="submit"
-                    disabled={loading || editMutation.isPending}
+                    disabled={editMutation.isPending}
                     className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:opacity-50"
                   >
                     {editMutation.isPending ? "Saving..." : "Save Changes"}

@@ -5,7 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import useAxiosSecure from "../../hooks/useAxiosSecure";
 
-const AddReviewModal = ({ setIsOpen, isOpen, application, user }) => {
+const AddReviewModal = ({ setIsOpen, isOpen, application }) => {
   const axiosSecure = useAxiosSecure();
   const queryClient = useQueryClient();
   const [rating, setRating] = useState(5);
@@ -18,6 +18,11 @@ const AddReviewModal = ({ setIsOpen, isOpen, application, user }) => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries(["my-applications"]);
+      queryClient.invalidateQueries(["my-reviews"]);
+      queryClient.invalidateQueries({ queryKey: ["reviews"] });
+      queryClient.invalidateQueries({ queryKey: ["scholarship"] });
+      queryClient.invalidateQueries({ queryKey: ["top-scholarships"] });
+      queryClient.invalidateQueries({ queryKey: ["all-scholarships"] });
       toast.success("Review added successfully");
       setIsOpen(false);
       setComment("");
@@ -39,15 +44,8 @@ const AddReviewModal = ({ setIsOpen, isOpen, application, user }) => {
 
     const reviewData = {
       scholarshipId: application.scholarshipId,
-      universityName: application.universityName,
-      universityId: application.universityId,
-      userName: user?.displayName || application.userName,
-      userEmail: user?.email || application.userEmail,
-      userImage: user?.photoURL || "",
       ratingPoint: rating,
       reviewComment: comment,
-      applicationId: application._id,
-      createdAt: new Date().toISOString(),
     };
 
     addReviewMutation.mutate(reviewData);
@@ -139,6 +137,7 @@ const AddReviewModal = ({ setIsOpen, isOpen, application, user }) => {
                       color: "var(--ink)",
                     }}
                     rows="4"
+                    maxLength={2000}
                     placeholder="Share your experience with this scholarship application process..."
                     required
                   />
@@ -146,7 +145,8 @@ const AddReviewModal = ({ setIsOpen, isOpen, application, user }) => {
                     className="text-xs mt-1"
                     style={{ color: "var(--ink-soft)" }}
                   >
-                    Your review will help other students
+                    {comment.length}/2000 characters. Your review will help
+                    other students.
                   </p>
                 </div>
 

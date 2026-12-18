@@ -1,5 +1,5 @@
 import { useForm } from "react-hook-form";
-import { imageUpload } from "../../utils";
+import { getImageValidationError, imageUpload } from "../../utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { useEffect } from "react";
@@ -30,6 +30,7 @@ const UpdateScholarshipForm = ({ scholarship, closeModal }) => {
     watch,
     setValue,
   } = useForm();
+  const imageField = register("image");
   const image = watch("image");
 
   useEffect(() => {
@@ -67,8 +68,9 @@ const UpdateScholarshipForm = ({ scholarship, closeModal }) => {
       closeModal();
     },
     onError: (error) => {
-      console.log(error);
-      toast.error("❌ Failed to update scholarship");
+      toast.error(
+        error.response?.data?.message || "❌ Failed to update scholarship",
+      );
     },
   });
 
@@ -94,8 +96,11 @@ const UpdateScholarshipForm = ({ scholarship, closeModal }) => {
       let imageUrl = scholarship.universityImage;
       if (image && image[0]) {
         const toastId = toast.loading("Uploading image...");
-        imageUrl = await imageUpload(image[0]);
-        toast.dismiss(toastId);
+          try {
+            imageUrl = await imageUpload(image[0]);
+          } finally {
+            toast.dismiss(toastId);
+          }
       }
 
       const scholarshipData = {
@@ -120,8 +125,9 @@ const UpdateScholarshipForm = ({ scholarship, closeModal }) => {
         data: scholarshipData,
       });
     } catch (err) {
-      console.log(err);
-      toast.error("❌ Error updating scholarship");
+      toast.error(
+        err.response?.data?.message || err.message || "❌ Error updating scholarship",
+      );
     }
   };
 
@@ -503,6 +509,8 @@ const UpdateScholarshipForm = ({ scholarship, closeModal }) => {
                   className="w-full px-4 py-3 pl-11 text-gray-800 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-gray-50/50 hover:bg-white"
                   id="tuitionFees"
                   type="number"
+                  min="0"
+                  step="0.01"
                   placeholder="0.00"
                   {...register("tuitionFees")}
                 />
@@ -524,6 +532,8 @@ const UpdateScholarshipForm = ({ scholarship, closeModal }) => {
                   className="w-full px-4 py-3 pl-11 text-gray-800 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-gray-50/50 hover:bg-white"
                   id="applicationFees"
                   type="number"
+                  min="0"
+                  step="0.01"
                   placeholder="0.00"
                   {...register("applicationFees", {
                     required: "Application fees is required",
@@ -553,6 +563,8 @@ const UpdateScholarshipForm = ({ scholarship, closeModal }) => {
                   className="w-full px-4 py-3 pl-11 text-gray-800 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-gray-50/50 hover:bg-white"
                   id="serviceCharge"
                   type="number"
+                  min="0"
+                  step="0.01"
                   placeholder="0.00"
                   {...register("serviceCharge")}
                 />
@@ -645,8 +657,20 @@ const UpdateScholarshipForm = ({ scholarship, closeModal }) => {
                         className="hidden"
                         type="file"
                         id="image"
-                        accept="image/*"
-                        {...register("image")}
+                        accept="image/png,image/jpeg,image/webp"
+                        {...imageField}
+                        onChange={(event) => {
+                          imageField.onChange(event);
+                          const file = event.target.files?.[0];
+                          const validationError = file
+                            ? getImageValidationError(file)
+                            : null;
+                          if (validationError) {
+                            setValue("image", null);
+                            event.target.value = "";
+                            toast.error(validationError);
+                          }
+                        }}
                       />
                       <span className="px-6 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white font-medium rounded-xl hover:from-blue-600 hover:to-blue-700 transition-all duration-200 shadow-sm hover:shadow">
                         {image && image.length > 0

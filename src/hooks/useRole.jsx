@@ -13,10 +13,6 @@ const useRole = () => {
          queryKey:['role',user?.email],
          queryFn:async () =>{
             const{data} = await axiosSecure(`/user-role/${user?.email}`);
-            console.log("Logged in user:", user?.email);
-  console.log("Role API response:", data);
-  console.log("Role:", data.role);
-
             return data.role;
          }
     })

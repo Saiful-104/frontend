@@ -1,11 +1,16 @@
 import { motion } from "framer-motion";
 
+const Motion = motion;
+
 const faqs = [
   {
     q: "How do I apply?",
     a: "Click 'View Details' and follow the official link.",
   },
-  { q: "Is it free?", a: "Yes! Using ScholarHub is 100% free." },
+  {
+    q: "Is it free?",
+    a: "Browsing ScholarStream is free. Some scholarship applications may have fees.",
+  },
   {
     q: "Are scholarships verified?",
     a: "We only list opportunities from trusted sources.",
@@ -18,7 +23,7 @@ const FAQSection = () => (
       <h2 className="text-4xl md:text-5xl font-bold text-center mb-12">FAQ</h2>
       <div className="space-y-8">
         {faqs.map((faq, i) => (
-          <motion.div
+          <Motion.div
             key={i}
             initial={{ opacity: 0, x: -50 }}
             whileInView={{ opacity: 1, x: 0 }}
@@ -29,7 +34,7 @@ const FAQSection = () => (
               {faq.q}
             </h3>
             <p className="text-gray-700 dark:text-gray-300">{faq.a}</p>
-          </motion.div>
+          </Motion.div>
         ))}
       </div>
     </div>

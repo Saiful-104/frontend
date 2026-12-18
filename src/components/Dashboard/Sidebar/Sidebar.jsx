@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { GrLogout } from "react-icons/gr";
 import { FcSettings } from "react-icons/fc";
 import { AiOutlineBars } from "react-icons/ai";
-import { Moon, Sun } from "lucide-react";
+import { GraduationCap, Moon, Sun } from "lucide-react";
 
 import useAuth from "../../../hooks/useAuth";
 import useRole from "../../../hooks/useRole";
@@ -12,6 +12,7 @@ import useTheme from "../../../hooks/useTheme";
 import AdminMenu from "./Menu/AdminMenu";
 import ModeratorMenu from "./Menu/ModeratorMenu";
 import StudentMenu from "./Menu/StudentMenu";
+import ProviderMenu from "./Menu/ProviderMenu";
 import MenuItem from "./Menu/MenuItem";
 import LoadingSpinner from "../../Shared/LoadingSpinner";
 
@@ -19,7 +20,6 @@ const Sidebar = () => {
   const { logOut } = useAuth();
   const [isActive, setActive] = useState(false);
   const [role, isRoleLoading] = useRole();
-  console.log("Sidebar role:", role);
   const { theme, toggleTheme } = useTheme();
 
   const handleToggle = () => setActive(!isActive);
@@ -27,9 +27,6 @@ const Sidebar = () => {
   if (isRoleLoading) {
     return <LoadingSpinner />;
   }
-
-  const logoUrl =
-    "https://img.freepik.com/premium-vector/educational-app-logo_1057974-5236.jpg";
 
   return (
     <>
@@ -41,10 +38,9 @@ const Sidebar = () => {
         }}
       >
         <Link to="/" className="flex items-center gap-3">
-          <img
-            src={logoUrl}
-            alt="ScholarHub Logo"
-            className="h-10 w-10 rounded-xl object-contain"
+          <GraduationCap
+            aria-label="ScholarStream"
+            className="h-10 w-10 text-blue-600"
           />
 
           <div>
@@ -52,7 +48,7 @@ const Sidebar = () => {
               className="block text-lg font-extrabold tracking-tight"
               style={{ color: "var(--primary)" }}
             >
-              ScholarHub
+              ScholarStream
             </span>
             <span
               className="block text-xs"
@@ -92,17 +88,16 @@ const Sidebar = () => {
                 borderColor: "var(--line-soft)",
               }}
             >
-              <img
-                src={logoUrl}
-                alt="ScholarHub Logo"
-                className="mb-3 h-14 w-14 rounded-xl object-contain"
+              <GraduationCap
+                aria-label="ScholarStream"
+                className="mb-3 h-14 w-14 text-blue-600"
               />
 
               <span
                 className="text-2xl font-extrabold tracking-tight"
                 style={{ color: "var(--primary)" }}
               >
-                ScholarHub
+                ScholarStream
               </span>
 
               <span
@@ -118,6 +113,7 @@ const Sidebar = () => {
             {role === "admin" && <AdminMenu />}
             {role === "moderator" && <ModeratorMenu />}
             {role === "student" && <StudentMenu />}
+            {role === "provider" && <ProviderMenu />}
           </nav>
 
           <div
